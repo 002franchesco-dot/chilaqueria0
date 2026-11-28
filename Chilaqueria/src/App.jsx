@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react'
 import platillos from './platillos'
+import ReservarModal from './ReservarModal'
+import QRCode from './QRCode.jsx'
 import './App.css'
+
+const UBICACION_MAPS_URL = 'https://maps.google.com/?q=19.627556,-99.220222'
 
 function App() {
   const [scrolled, setScrolled] = useState(false)
@@ -8,6 +12,7 @@ function App() {
   const [busqueda, setBusqueda] = useState('')
   const [carrito, setCarrito] = useState([])
   const [carritoAbierto, setCarritoAbierto] = useState(false)
+  const [reservaOpen, setReservaOpen] = useState(false);
 
   // Filtra los platillos conforme el usuario escribe
   const platillosFiltrados = platillos.filter((p) =>
@@ -64,6 +69,27 @@ function App() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
+  // Cerrar menú móvil al cambiar tamaño de pantalla a desktop
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth > 768 && menuOpen) {
+        setMenuOpen(false)
+      }
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [menuOpen])
+
+  // Evitar scroll en el fondo cuando un modal o panel lateral está abierto
+  useEffect(() => {
+    if (menuOpen || carritoAbierto || reservaOpen) {
+      document.body.classList.add('no-scroll')
+    } else {
+      document.body.classList.remove('no-scroll')
+    }
+    return () => document.body.classList.remove('no-scroll')
+  }, [menuOpen, carritoAbierto, reservaOpen])
+
   return (
     <>
       {/* ===== NAVBAR ===== */}
@@ -73,35 +99,58 @@ function App() {
             Chilaque<span>ría</span>
           </a>
 
+          {/* Overlay para cerrar menú móvil al tocar afuera */}
+          {menuOpen && (
+            <div
+              className="nav-overlay"
+              onClick={() => setMenuOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+
           <div className={`nav-links ${menuOpen ? 'open' : ''}`}>
             <a href="#inicio" onClick={() => setMenuOpen(false)}>Inicio</a>
             <a href="#menu" onClick={() => setMenuOpen(false)}>Menú</a>
             <a href="#nosotros" onClick={() => setMenuOpen(false)}>Nosotros</a>
             <a href="#contacto" onClick={() => setMenuOpen(false)}>Contacto</a>
-            <a href="#contacto" className="nav-cta" onClick={() => setMenuOpen(false)}>
+            <a
+              href="#contacto"
+              className="nav-cta"
+              onClick={(e) => {
+                e.preventDefault()
+                setMenuOpen(false)
+                setReservaOpen(true)
+              }}
+            >
               Reservar
             </a>
           </div>
 
-          {/* Botón carrito en navbar */}
-          <button
-            className="navbar-cart"
-            onClick={() => setCarritoAbierto(!carritoAbierto)}
-            aria-label="Ver selección"
-          >
-            🛒
-            {totalItems > 0 && <span className="cart-count">{totalItems}</span>}
-          </button>
+          <div className="navbar-actions">
+            {/* Botón carrito en navbar */}
+            <button
+              className="navbar-cart"
+              onClick={() => {
+                setCarritoAbierto(!carritoAbierto)
+                setMenuOpen(false)
+              }}
+              aria-label="Ver selección"
+            >
+              🛒
+              {totalItems > 0 && <span className="cart-count">{totalItems}</span>}
+            </button>
 
-          <button
-            className="menu-toggle"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Abrir menú"
-          >
-            <span></span>
-            <span></span>
-            <span></span>
-          </button>
+            <button
+              className={`menu-toggle ${menuOpen ? 'open' : ''}`}
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+              aria-expanded={menuOpen}
+            >
+              <span></span>
+              <span></span>
+              <span></span>
+            </button>
+          </div>
         </div>
       </nav>
 
@@ -168,8 +217,15 @@ function App() {
             {platillosFiltrados.length > 0 ? (
               platillosFiltrados.map((plato) => (
                 <div className="menu-card" key={plato.id}>
-                  <div className="menu-card-img" style={{ background: plato.gradient }}>
-                    {plato.emoji}
+                <div
+  className="menu-card-img"
+  style={{
+    background: plato.imagenes
+      ? `url(${plato.imagenes}) center/cover no-repeat, ${plato.gradient}`
+      : plato.gradient,
+  }}
+>
+  {!plato.imagenes && plato.emoji}
                     <span className="menu-card-badge">{plato.badge}</span>
                   </div>
                   <div className="menu-card-body">
@@ -261,39 +317,71 @@ function App() {
 
           <div className="contact-grid">
             <div className="contact-info">
-              <div className="contact-item">
+              <a
+                href={UBICACION_MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="contact-item contact-item-interactive"
+                title="Ver ubicación en Google Maps"
+              >
                 <div className="contact-item-icon">📍</div>
                 <div>
                   <h4>Ubicación</h4>
-                  <p>Ubicacion de la chilaqueria</p>
+                  <p>19°37'39.2"N 99°13'12.8"W</p>
+                  <span className="contact-item-link-text">Ver en Google Maps ↗</span>
                 </div>
-              </div>
-              <div className="contact-item">
+              </a>
+
+              <a
+                href="tel:5630287112"
+                className="contact-item contact-item-interactive"
+                title="Llamar a la Chilaquería"
+              >
                 <div className="contact-item-icon">📞</div>
                 <div>
                   <h4>Teléfono</h4>
-                  <p>El telefono de la chilaqueria</p>
+                  <p>5630287112</p>
+                  <span className="contact-item-link-text">Llamar ahora ↗</span>
                 </div>
-              </div>
+              </a>
+
               <div className="contact-item">
                 <div className="contact-item-icon">🕐</div>
                 <div>
                   <h4>Horario</h4>
-                  <p>Los horarios de la chilaqueria</p>
-                </div>
-              </div>
-              <div className="contact-item">
-                <div className="contact-item-icon">✉️</div>
-                <div>
-                  <h4>Email</h4>
-                  <p>El correo de la chilaqueria</p>
+                  <p>6:00 am - 4:00 pm</p>
                 </div>
               </div>
             </div>
 
-          
-              
-            
+            {/* Código QR de Ubicación */}
+            <div className="contact-qr-card">
+              <span className="qr-badge">📍 Escanea con tu celular</span>
+              <h3 className="qr-title">Ubicación Chilaquería</h3>
+              <p className="qr-subtitle">
+                Apunta con la cámara de tu teléfono para abrir la ruta directamente en tu aplicación de mapas.
+              </p>
+
+              <a
+                href={UBICACION_MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="qr-code-wrapper"
+                title="Clic para abrir en Google Maps"
+              >
+                <QRCode text={UBICACION_MAPS_URL} size={180} />
+                <span className="qr-click-hint">Toca aquí para abrir en Maps</span>
+              </a>
+
+              <a
+                href={UBICACION_MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-mapa"
+              >
+                🗺️ Abrir en Google Maps
+              </a>
+            </div>
           </div>
         </div>
       </section>
@@ -403,6 +491,7 @@ function App() {
           </>
         )}
       </div>
+      <ReservarModal open={reservaOpen} onClose={() => setReservaOpen(false)} />
     </>
   )
 }

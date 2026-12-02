@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import "./ReservarModal.css";
 
 // Código de país + número, sin + ni espacios (México: 52 + 10 dígitos)
-const WHATSAPP_NUMERO = "525534422824";
+const WHATSAPP_NUMERO = "525630287112";
 
 export default function ReservarModal({ open, onClose }) {
   const [nombre, setNombre] = useState("");
